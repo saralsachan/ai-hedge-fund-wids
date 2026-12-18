@@ -20,13 +20,31 @@ def get_price(ticker: str) -> dict:
 
 
 @tool
-def get_ratios(ticker: str) -> dict:
-    """Get key financial ratios for an NSE stock: P/E, profit margin and debt-to-equity."""
-    # TODO (Week 1): use yf.Ticker(ticker).info and return a dict like
-    # {"ticker": ..., "pe_ratio": ..., "profit_margin_pct": ..., "debt_to_equity": ...}
-    # Hint: look for keys like 'trailingPE', 'profitMargins', 'debtToEquity'.
-    # Some keys can be missing, so handle that instead of crashing.
-    raise NotImplementedError("Finish get_ratios in week1/tools.py")
+def get_ratios(ticker: str) -> dict: 
+    """Get key financial ratios for an NSE stock:
+    P/E, net profit margin (%) and debt-to-equity ratio."""
+
+    try:
+        info = yf.Ticker(ticker).info
+
+        pe = info.get("trailingPE")
+        profit_margin = info.get("profitMargins")
+        debt_to_equity = info.get("debtToEquity")
+
+        return {
+            "ticker": ticker,
+            "pe_ratio": round(pe, 2) if pe is not None else None,
+            "profit_margin_pct": round(profit_margin * 100, 2)
+                if profit_margin is not None else None,
+            "debt_to_equity": round(debt_to_equity / 100, 2)
+                if debt_to_equity is not None else None
+        }
+
+    except Exception as e:
+        return {
+            "ticker": ticker,
+            "error": str(e)
+        }
 
 
 TOOLS = [get_price, get_ratios]
