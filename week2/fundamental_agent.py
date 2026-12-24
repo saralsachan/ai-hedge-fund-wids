@@ -51,15 +51,15 @@ def make_tools(kind: str = "bm25"):
 
     @tool
     def search_annual_report(ticker: str, query: str) -> list[dict]:
-        """Search a company's latest annual report and return the 2 most relevant passages
-        with their page numbers. Use specific queries, e.g. 'revenue growth FY26',
+        """Search a company's latest annual report and return the best passage
+        with its page number. Use specific queries, e.g. 'revenue growth FY26',
         'operating margin', 'attrition', 'key risks', 'order book', 'outlook'.
         ticker is the short name used when the report was ingested, e.g. 'TCS'."""
         t = ticker.upper().replace(".NS", "")
         if t not in retrievers:
             retrievers[t] = get_retriever(t, kind)
         # Every passage is sent again with each model call, including the final report.
-        hits = retrievers[t].search(query, k=2)
+        hits = retrievers[t].search(query, k=1)
         return [{"page": h["page"], "text": h["text"]} for h in hits]
 
     return [search_annual_report]
@@ -69,7 +69,7 @@ SYSTEM = """You are a sell-side equity research analyst covering Indian companie
 You can only learn about the company through the search_annual_report tool.
 
 Rules:
-- Request the initial searches together in one turn. Focus on the latest year in the report.
+- Request the initial searches together in one turn. Use FY2026 for the FY 2025-26 report.
 - Search at least 4 times with different queries before you decide. Cover: revenue growth,
   profitability or margins, balance sheet or debt, cash flow, key risks, and management's outlook.
 - Every number and claim you use must come from a passage the tool returned, and you must
@@ -100,7 +100,11 @@ def check_citations(report: FundamentalReport, trace: list) -> list[str]:
 def analyse(ticker: str, kind: str = "bm25", verbose: bool = True):
     question = (f"Write a fundamental analysis of {ticker.upper()} based on its annual report. "
                 f"Use ticker '{ticker.upper()}' when you call the tool.")
-    report, trace = run_agent(get_llm(), make_tools(kind), SYSTEM, question,
+    llm = get_llm()
+    if getattr(llm, "model_name", "").startswith("openai/gpt-oss"):
+        llm.reasoning_effort = "low"
+        llm.max_tokens = 1500
+    report, trace = run_agent(llm, make_tools(kind), SYSTEM, question,
                               FundamentalReport, max_steps=8, verbose=verbose)
     return report, trace
 

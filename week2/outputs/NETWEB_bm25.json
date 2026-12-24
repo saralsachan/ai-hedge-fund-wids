@@ -1,0 +1,55 @@
+{
+  "report": {
+    "ticker": "NETWEB",
+    "stance": "bullish",
+    "confidence": 0.9,
+    "strengths": [
+      {
+        "claim": "Revenue from Operations reached \u20b921,835.63\u202fmillion in FY26, reflecting a year\u2011on\u2011year growth of 90.0\u202f%.",
+        "page": 45
+      },
+      {
+        "claim": "Operating EBITDA stood at \u20b92,848\u202fmillion, up 79.1\u202f% YoY, with a margin of 13.04\u202f%.",
+        "page": 36
+      },
+      {
+        "claim": "Net cash and cash equivalents at the closing of the year increased to \u20b93,655.22\u202fmillion, more than double the prior year.",
+        "page": 101
+      },
+      {
+        "claim": "Net debt remained negative (\u2011\u20b91,244\u202fmillion), indicating a net\u2011cash position despite total borrowings rising to \u20b92,822\u202fmillion.",
+        "page": 36
+      }
+    ],
+    "risks": [
+      {
+        "claim": "The Company\u2019s activities are exposed to market risk (including foreign currency risk and interest rate risk), credit risk and liquidity risk.",
+        "page": 126
+      },
+      {
+        "claim": "Interest\u2011rate risk is managed through a mix of fixed\u2011 and floating\u2011rate borrowings, but the sharp rise in total borrowings could heighten sensitivity to rate movements.",
+        "page": 126
+      }
+    ],
+    "summary": "NETWEB delivered a record 90\u202f% revenue surge to \u20b921.8\u202fbn in FY26, backed by strong demand for high\u2011end computing. EBITDA grew 79\u202f% to \u20b92.85\u202fbn with a 13\u202f% margin, and PAT rose 81\u202f% to \u20b92.06\u202fbn, keeping profitability robust. The balance sheet remains net\u2011cash positive despite a 3,450\u202f% jump in borrowings, and cash balances more than doubled to \u20b93.66\u202fbn, providing ample liquidity. Management highlights continued market tailwinds, but the report flags exposure to market, credit and liquidity risks, especially interest\u2011rate sensitivity as debt expands. Overall, the growth trajectory and cash strength support a bullish view, tempered by the need to monitor debt\u2011related risks."
+  },
+  "citation_problems": [],
+  "searches": [
+    {
+      "query": "revenue growth FY26",
+      "ticker": "NETWEB"
+    },
+    {
+      "query": "operating margin",
+      "ticker": "NETWEB"
+    },
+    {
+      "query": "cash flow",
+      "ticker": "NETWEB"
+    },
+    {
+      "query": "key risks",
+      "ticker": "NETWEB"
+    }
+  ]
+}
