@@ -2,7 +2,7 @@
 
 Two ways to search:
   - BM25 (keyword search). Done for you. Works offline, no model download.
-  - Dense (embedding search). TODO for you.
+  - Dense (embedding search). Hybrid search combines both rankings.
 Then compare them with eval_retrieval.py and see which one actually works better
 on a real annual report.
 """
@@ -46,6 +46,8 @@ class DenseRetriever:
     MODEL_NAME = "BAAI/bge-small-en-v1.5"
 
     def __init__(self, chunks: list[dict], ticker: str | None = None):
+        if not chunks:
+            raise ValueError("No chunks to search. Did ingest.py run properly?")
         self.chunks = chunks
         self.cache = DATA_DIR / ticker.upper() / "embeddings.npy" if ticker else None
         self._model = None
@@ -71,23 +73,17 @@ class DenseRetriever:
         return vectors
 
     def embed(self, texts: list[str]) -> np.ndarray:
-        """TODO (Week 2): return a numpy array of shape (len(texts), dim).
-
-        Steps:
-          1. self.model.embed(texts) gives you a generator of vectors. Turn it into a 2D np.array.
-          2. Normalise every row to length 1 (divide by its L2 norm), so that a plain
-             dot product = cosine similarity. Watch out for dividing by zero.
-        """
-        raise NotImplementedError("Finish DenseRetriever.embed in week2/retriever.py")
+        """Return one unit vector per text, leaving zero vectors unchanged."""
+        vectors = np.array(list(self.model.embed(texts)), dtype=np.float32)
+        norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+        return vectors / np.where(norms == 0, 1, norms)
 
     def search(self, query: str, k: int = 5) -> list[dict]:
-        """TODO (Week 2): embed the query, score every chunk, return the top k.
-
-        Return the same format as BM25Retriever.search: a list of chunk dicts
-        with an extra "score" key, best first.
-        Hint: self.vectors @ query_vector gives one score per chunk.
-        """
-        raise NotImplementedError("Finish DenseRetriever.search in week2/retriever.py")
+        """Rank chunks by cosine similarity to the query."""
+        query_vector = self.embed([query])[0]
+        scores = self.vectors @ query_vector
+        top = np.argsort(-scores, kind="stable")[:max(0, k)]
+        return [{**self.chunks[i], "score": float(scores[i])} for i in top]
 
 
 def reciprocal_rank_fusion(result_lists: list[list[dict]], k: int = 5, c: int = 60) -> list[dict]:
@@ -96,7 +92,16 @@ def reciprocal_rank_fusion(result_lists: list[list[dict]], k: int = 5, c: int = 
     For every chunk, score = sum over lists of 1 / (c + rank), where rank starts at 1.
     Chunks that rank well in both lists end up on top. Return the top k chunk dicts.
     """
-    raise NotImplementedError("Stretch goal: implement reciprocal_rank_fusion")
+    chunks = {}
+    scores = {}
+    for results in result_lists:
+        for rank, chunk in enumerate(results, start=1):
+            chunk_id = chunk["id"]
+            chunks[chunk_id] = chunk
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1 / (c + rank)
+
+    top = sorted(scores, key=scores.get, reverse=True)[:max(0, k)]
+    return [{**chunks[i], "score": scores[i]} for i in top]
 
 
 def get_retriever(ticker: str, kind: str = "bm25"):

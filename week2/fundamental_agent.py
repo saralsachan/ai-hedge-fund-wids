@@ -13,6 +13,8 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from threading import Event, Thread
+from time import monotonic
 from typing import Literal
 
 from langchain_core.tools import tool
@@ -49,14 +51,15 @@ def make_tools(kind: str = "bm25"):
 
     @tool
     def search_annual_report(ticker: str, query: str) -> list[dict]:
-        """Search a company's latest annual report and return the 4 most relevant passages
+        """Search a company's latest annual report and return the 2 most relevant passages
         with their page numbers. Use specific queries, e.g. 'revenue growth FY26',
         'operating margin', 'attrition', 'key risks', 'order book', 'outlook'.
         ticker is the short name used when the report was ingested, e.g. 'TCS'."""
         t = ticker.upper().replace(".NS", "")
         if t not in retrievers:
             retrievers[t] = get_retriever(t, kind)
-        hits = retrievers[t].search(query, k=4)
+        # Every passage is sent again with each model call, including the final report.
+        hits = retrievers[t].search(query, k=2)
         return [{"page": h["page"], "text": h["text"]} for h in hits]
 
     return [search_annual_report]
@@ -66,6 +69,7 @@ SYSTEM = """You are a sell-side equity research analyst covering Indian companie
 You can only learn about the company through the search_annual_report tool.
 
 Rules:
+- Request the initial searches together in one turn. Focus on the latest year in the report.
 - Search at least 4 times with different queries before you decide. Cover: revenue growth,
   profitability or margins, balance sheet or debt, cash flow, key risks, and management's outlook.
 - Every number and claim you use must come from a passage the tool returned, and you must
@@ -101,14 +105,27 @@ def analyse(ticker: str, kind: str = "bm25", verbose: bool = True):
     return report, trace
 
 
+def show_progress(done: Event):
+    """Keep the terminal responsive during slow model calls and retries."""
+    start = monotonic()
+    while not done.wait(15):
+        elapsed = int(monotonic() - start)
+        print(f"  [{elapsed}s] Analysis still running. Waiting for the final report...", flush=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("ticker", nargs="?", default="TCS")
     ap.add_argument("--retriever", default="bm25", choices=["bm25", "dense", "hybrid"])
     args = ap.parse_args()
 
-    print(f"Analysing {args.ticker} with {args.retriever} retrieval...\n")
-    report, trace = analyse(args.ticker, args.retriever)
+    print(f"Analysing {args.ticker} with {args.retriever} retrieval...\n", flush=True)
+    done = Event()
+    Thread(target=show_progress, args=(done,), daemon=True).start()
+    try:
+        report, trace = analyse(args.ticker, args.retriever)
+    finally:
+        done.set()
     print("\n" + report.model_dump_json(indent=2))
 
     problems = check_citations(report, trace)
